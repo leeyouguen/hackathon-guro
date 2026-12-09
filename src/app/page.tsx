@@ -14,10 +14,22 @@ async function UserList() {
     );
   }
 
-  const users = await getPrisma().user.findMany({
-    include: { posts: true },
-    orderBy: { createdAt: "desc" },
-  });
+  let users;
+  try {
+    users = await getPrisma().user.findMany({
+      include: { posts: true },
+      orderBy: { createdAt: "desc" },
+    });
+  } catch (error) {
+    // DB 연결 실패(잘못된 주소, 테이블 없음 등)여도 페이지는 열리도록 처리
+    console.error("[UserList] DB 조회 실패:", error);
+    return (
+      <p className="text-red-500">
+        데이터베이스에 연결할 수 없습니다. <code className="font-mono">DATABASE_URL</code> 설정을
+        확인하세요.
+      </p>
+    );
+  }
 
   if (users.length === 0) {
     return (
