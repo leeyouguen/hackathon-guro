@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>가사 타이밍 맞추기 (LRC 만들기)</title>
+<style>
+  body { font-family: "Malgun Gothic", system-ui, sans-serif; max-width: 820px; margin: 32px auto; padding: 0 16px; color: #111; }
+  h1 { font-size: 22px; }
+  .box { border: 1px solid #ddd; border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  textarea { width: 100%; height: 180px; font: 14px/1.5 inherit; box-sizing: border-box; }
+  audio { width: 100%; }
+  ol { padding-left: 28px; }
+  li { padding: 4px 6px; border-radius: 6px; }
+  li.done { color: #888; }
+  li.next { background: #fff3c4; font-weight: bold; }
+  .t { display: inline-block; width: 72px; color: #2563eb; font-family: monospace; }
+  button { font-size: 14px; padding: 6px 12px; margin-right: 6px; cursor: pointer; }
+  kbd { border: 1px solid #aaa; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 12px; }
+  .hint { color: #555; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>🎵 가사 타이밍 맞추기</h1>
+<p class="hint">
+  1) 곡(mp3) 파일을 고르고, 2) 가사를 확인한 뒤, 3) 재생하면서 각 줄이 <b>시작될 때</b> <kbd>Space</kbd>를 누르세요.
+  <kbd>Backspace</kbd>는 마지막 표시 취소, <kbd>←</kbd>는 3초 뒤로 갑니다. 마지막 줄까지 찍은 뒤 <b>LRC 저장</b>을 누르면
+  <code>lyrics.lrc</code>가 내려받아집니다. 이 파일을 <code>data/</code> 폴더에 넣어주세요.
+</p>
+
+<div class="box">
+  <b>1. 곡 파일</b><br />
+  <input type="file" id="file" accept="audio/*" />
+  <audio id="audio" controls></audio>
+</div>
+
+<div class="box">
+  <b>2. 가사</b> <span class="hint">(한 줄 = 화면에 한 번에 나오는 가사, <code>lyrics.txt</code> 내용을 기본으로 넣어뒀어요)</span>
+  <textarea id="lyrics"></textarea>
+  <button id="apply">가사 적용</button>
+</div>
+
+<div class="box">
+  <b>3. 타이밍</b>
+  <div style="margin:8px 0">
+    <button id="reset">처음부터 다시</button>
+    <button id="save">LRC 저장</button>
+    <span id="status" class="hint"></span>
+  </div>
+  <ol id="list"></ol>
+</div>
+
+<script>
+const DEFAULT_LYRICS = `
+M. O. R. E
+더 M. O. R. E
+생각해 생각해 생각해
+I. CAN. CAN. CAN. CAN. CAN DO IT
+더 M. O. R. E
+I. CAN. CAN. CAN. CAN. CAN DO IT
+어두운 내 미래는 썩 GET OUT
+부정적인 생각, 우울한 생각
+GET OUT OF HERE
+GET OUT OF HERE
+내 삶의 주인공은 나 자신
+쓸데없는 부정한 생각은
+썩 GET OUT 썩 GET OUT
+M. O. R. E
+더 M. O. R. E
+생각해 생각해 생각해
+I. CAN CAN CAN CAN CAN DO IT
+더 M. O. R. E
+I. CAN CAN CAN CAN CAN DO IT
+시간 낭비 하지마 그냥 생각해 뭘
+내 미래 꿈 왕좌에 앉아 있는 내 모습
+내 삶의 주인공은 나 자신
+쓸데없는 부정한 생각은 GET OUT
+GET OUT OF HERE
+GET OUT OF HERE
+`;
+const $ = (id) => document.getElementById(id);
+const audio = $("audio");
+let lines = [];
+let times = [];
+
+function fmt(t) {
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return `${String(m).padStart(2, "0")}:${s.toFixed(2).padStart(5, "0")}`;
+}
+function render() {
+  $("list").innerHTML = lines.map((l, i) => {
+    const cls = i < times.length ? "done" : i === times.length ? "next" : "";
+    const t = times[i] != null ? fmt(times[i]) : "--:--.--";
+    return `<li class="${cls}"><span class="t">${t}</span>${l.replace(/</g, "&lt;")}</li>`;
+  }).join("");
+  $("status").textContent = `${times.length} / ${lines.length}줄`;
+  const next = $("list").children[times.length];
+  if (next) next.scrollIntoView({ block: "center", behavior: "smooth" });
+}
+function applyLyrics() {
+  lines = $("lyrics").value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  times = [];
+  render();
+}
+
+$("lyrics").value = DEFAULT_LYRICS.trim();
+applyLyrics();
+
+$("file").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (f) { audio.src = URL.createObjectURL(f); audio.dataset.name = f.name; }
+});
+$("apply").onclick = applyLyrics;
+$("reset").onclick = () => { times = []; audio.currentTime = 0; render(); };
+$("save").onclick = () => {
+  if (!times.length) return alert("아직 찍은 타이밍이 없습니다.");
+  const body = times.map((t, i) => `[${fmt(t)}]${lines[i]}`).join("\n");
+  const end = audio.duration ? `\n[${fmt(audio.duration)}]` : "";
+  const blob = new Blob([body + end + "\n"], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "lyrics.lrc";
+  a.click();
+};
+
+document.addEventListener("keydown", (e) => {
+  if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
+  if (e.code === "Space") {
+    e.preventDefault();
+    if (audio.paused && times.length === 0) { audio.play(); return; }
+    if (times.length < lines.length) { times.push(audio.currentTime); render(); }
+  } else if (e.code === "Backspace") {
+    e.preventDefault();
+    times.pop(); render();
+  } else if (e.code === "ArrowLeft") {
+    audio.currentTime = Math.max(0, audio.currentTime - 3);
+  }
+});
+</script>
+</body>
+</html>

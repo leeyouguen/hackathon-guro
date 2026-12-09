@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getPrisma, isDatabaseConfigured } from "@/lib/prisma";
@@ -64,9 +65,20 @@ export default function Home() {
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Hackathon Starter</h1>
         <p className="mt-2 text-zinc-500">
-          Next.js · TypeScript · Tailwind CSS · Prisma (SQLite)
+          Next.js · TypeScript · Tailwind CSS · Prisma (PostgreSQL)
         </p>
       </header>
+
+      <Link
+        href="/game"
+        className="rounded-xl bg-[#2851a8] p-6 text-white shadow-lg transition hover:scale-[1.01]"
+      >
+        <p className="text-sm opacity-80">🎮 NEW</p>
+        <p className="text-2xl font-black">뮤니의 M.O.R.E — GET OUT!</p>
+        <p className="mt-1 text-sm opacity-90">
+          음악에 맞춰 플라스틱 쓰레기와 부정적인 생각을 터뜨리고 뮤니 하우스를 만들어요 →
+        </p>
+      </Link>
 
       <section className="rounded-xl border border-zinc-200 p-6 dark:border-zinc-800">
         <h2 className="mb-4 text-lg font-semibold">Users</h2>

@@ -49,3 +49,15 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# music video tools
+tools/mv/node_modules
+tools/mv/out
+tools/mv/client_secret*.json
+tools/mv/.youtube-token.json
+# 음원/영상 원본은 용량이 커서 제외 (필요하면 지우세요)
+data/*.mp3
+data/*.wav
+data/*.mp4
+tools/mv/.venv
+tools/mv/build
