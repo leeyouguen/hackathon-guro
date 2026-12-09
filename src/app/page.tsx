@@ -1,10 +1,20 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma, isDatabaseConfigured } from "@/lib/prisma";
 
 async function UserList() {
   await connection(); // 요청 시점에 DB를 조회하도록 동적 렌더링
-  const users = await prisma.user.findMany({
+
+  if (!isDatabaseConfigured) {
+    return (
+      <p className="text-zinc-500">
+        데이터베이스가 아직 연결되지 않았습니다. <code className="font-mono">DATABASE_URL</code>을
+        설정하면 데이터가 표시됩니다.
+      </p>
+    );
+  }
+
+  const users = await getPrisma().user.findMany({
     include: { posts: true },
     orderBy: { createdAt: "desc" },
   });
