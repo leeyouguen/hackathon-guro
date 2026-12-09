@@ -1,12 +1,12 @@
 # hacthon-guro
 
-Next.js (App Router) · TypeScript · Tailwind CSS v4 · Prisma 7 (SQLite)
+Next.js (App Router) · TypeScript · Tailwind CSS v4 · Prisma 7 (PostgreSQL)
 
 ## 시작하기
 
 ```bash
 npm install            # postinstall에서 prisma generate 자동 실행
-cp .env.example .env   # 처음 한 번
+npx vercel env pull .env   # Vercel에 연결된 DB 주소를 .env로 받아오기 (또는 .env.example 참고해 직접 작성)
 npm run db:migrate     # DB 생성 + 마이그레이션 적용
 npm run db:seed        # 샘플 데이터
 npm run dev            # http://localhost:3000
@@ -38,11 +38,18 @@ src/
   app/
     page.tsx        # DB 조회 예시 페이지
     api/users/route.ts  # GET/POST API 예시
-  lib/prisma.ts     # PrismaClient 싱글턴 (better-sqlite3 어댑터)
+  lib/prisma.ts     # PrismaClient 싱글턴 (pg 어댑터)
   generated/prisma/ # 생성된 Prisma Client (git 제외)
 ```
 
 ## 참고
 
 - 스키마 수정 후: `npm run db:migrate` → `npm run db:generate`
-- Postgres로 바꾸려면 `schema.prisma`의 provider와 `src/lib/prisma.ts`의 어댑터(`@prisma/adapter-pg`)를 교체하세요.
+- 로컬 DB 없이 개발하려면 `npx prisma dev`로 로컬 Postgres를 띄우고, 출력된 URL을 `.env`의 `DATABASE_URL`에 넣으세요.
+
+## 배포 (Vercel)
+
+1. Vercel 대시보드 → 프로젝트 → **Storage** → Postgres(Neon 또는 Prisma Postgres) 생성 후 프로젝트에 연결
+   → `DATABASE_URL` 환경변수가 자동 등록됩니다.
+2. 재배포하면 `vercel-build` 스크립트가 `prisma migrate deploy`로 테이블을 만든 뒤 빌드합니다.
+3. 샘플 데이터가 필요하면 로컬에서 `npx vercel env pull .env` 후 `npm run db:seed`.
